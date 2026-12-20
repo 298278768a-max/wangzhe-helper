@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>王者荣耀全英雄阵容出装助手 5.0</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#101629;color:#edf2ff;font:15px/1.6 system-ui,"Microsoft YaHei",sans-serif;padding:12px}
+main{max-width:780px;margin:auto}header{padding:20px 14px;text-align:center;border-radius:18px;background:linear-gradient(135deg,#263b70,#6047a0);margin-bottom:14px}
+h1{font-size:22px;margin:0}h2{font-size:17px;color:#b8ceff;margin:0 0 12px}.sub,.hint{font-size:12px;color:#aebbd6}
+.card{background:#1b2540;border:1px solid #344365;border-radius:14px;padding:14px;margin:12px 0}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:9px}.field{min-width:0}.field label{display:block;font-size:12px;color:#b7c5e5;margin:0 0 4px}
+input,select,textarea{width:100%;padding:10px;background:#101a30;color:#fff;border:1px solid #52658c;border-radius:9px;font:inherit}
+textarea{min-height:84px;resize:vertical}button{border:0;border-radius:10px;padding:11px 13px;font-weight:700;cursor:pointer}
+.primary{background:#89a8ff;color:#111a30;width:100%;margin-top:10px}.secondary{background:#344566;color:white}.danger{background:#613d4a;color:white}
+.row{display:flex;gap:8px;flex-wrap:wrap}.row>*{flex:1}.item{background:#253453;border-radius:9px;padding:9px;margin:6px 0}
+.tag{display:inline-block;background:#344d79;color:#d7e4ff;border-radius:20px;padding:2px 8px;margin:2px;font-size:11px}
+.warn{color:#ffd58a}.ok{color:#91e2b1}.hidden{display:none}.result{white-space:pre-wrap}
+@media(max-width:390px){body{padding:8px}.grid{gap:7px}}
+</style></head>
+<body><main>
+<header><h1>王者荣耀全英雄阵容出装助手</h1><div class="sub">VERSION 5.0 · 正式服 + 体验服 · 可搜索 · 专属方案可维护</div></header>
+<section class="card">
+<h2>① 选择核心英雄</h2>
+<div class="grid">
+<div class="field"><label>核心英雄（输入名称搜索）</label><input id="core" list="heroList" placeholder="输入英雄名，如：女娲"></div>
+<div class="field"><label>英雄分路</label><select id="lane"><option>中路</option><option>对抗路</option><option>打野</option><option>发育路</option><option>游走</option></select></div>
+</div>
+<div class="hint" id="heroStatus">正式服英雄与体验服测试英雄分组显示。体验服英雄仅供测试，不代表正式服已上线。</div>
+<h2 style="margin-top:15px">② 我方队友（可留空）</h2><div class="grid" id="allies"></div>
+<h2 style="margin-top:15px">③ 敌方阵容</h2><div class="grid" id="enemies"></div>
+<div class="field" style="margin-top:10px"><label>对局策略</label><select id="style"><option>均衡</option><option>爆发</option><option>消耗</option><option>生存优先</option></select></div>
+<button class="primary" onclick="analyze()">分析阵容并生成方案</button>
+</section>
+<section class="card hidden" id="resultCard">
+<h2>④ 阵容分析</h2><div id="analysis" class="result"></div>
+<h2 style="margin-top:16px">⑤ 核心英雄专属出装</h2><div id="build"></div>
+<h2 style="margin-top:16px">⑥ 30枚铭文</h2><div id="runes"></div>
+<h2 style="margin-top:16px">⑦ 推荐说明</h2><div id="reason" class="result"></div>
+<button class="secondary" style="width:100%;margin-top:10px" onclick="copyResult()">复制推荐结果</button>
+</section>
+<section class="card">
+<h2>⑧ 英雄专属方案管理</h2>
+<p class="hint">每个英雄、每条分路分别保存出装和铭文。内置未核实方案不会冒充最优方案；你可以在这里录入、修改并保存在本机浏览器。</p>
+<div class="grid">
+<div class="field"><label>英雄</label><input id="editHero" list="heroList" placeholder="搜索英雄"></div>
+<div class="field"><label>分路</label><select id="editLane"><option>中路</option><option>对抗路</option><option>打野</option><option>发育路</option><option>游走</option></select></div>
+</div>
+<div class="field" style="margin-top:8px"><label>六神装（每行一件，按顺序）</label><textarea id="editBuild" placeholder="例如：&#10;冷静之靴&#10;回响之杖&#10;..."></textarea></div>
+<div class="field" style="margin-top:8px"><label>30枚铭文（格式：名称×数量，每行一类）</label><textarea id="editRunes" placeholder="梦魇×10&#10;心眼×10&#10;狩猎×10"></textarea></div>
+<div class="field" style="margin-top:8px"><label>方案说明 / 来源 / 版本</label><input id="editNote" placeholder="例如：S46正式服，自己验证或参考来源"></div>
+<div class="row" style="margin-top:10px"><button class="primary" onclick="saveProfile()">保存该英雄方案</button><button class="secondary" onclick="loadProfile()">读取已有方案</button></div>
+<p id="saveMsg" class="hint"></p>
+</section>
+<datalist id="heroList"></datalist>
+<footer class="hint" style="text-align:center;padding:14px">本工具为玩家自用辅助。英雄名单含国服图鉴条目及体验服测试条目；体验服与正式服数据分开标记。装备、铭文会随版本变化，请核对游戏内数据。</footer>
+</main>
+<script>
+const officialHeroes = `阿古朵,阿轲,艾琳,安琪拉,敖隐,白起,百里守约,百里玄策,扁鹊,不知火舞,蔡文姬,苍,曹操,嫦娥,程咬金,蚩奼,达摩,妲己,大乔,大司命,大禹,刀锋宝贝,狄仁杰,典韦,貂蝉,东皇太一,盾山,朵莉亚,绯泪,暃,干将莫邪,高渐离,戈娅,公孙离,宫本武藏,关羽,鬼谷子,海诺,海月,韩信,后羿,花木兰,黄忠,姬小满,伽罗,姜子牙,金蝉,镜,橘右京,卡芬妮,铠,空空儿,狂铁,莱西奥,兰陵王,澜,老夫子,李白,李信,李元芳,莉莉安,廉颇,刘邦,刘备,刘禅,卢雅那,鲁班大师,鲁班七号,露娜,吕布,马超,马可波罗,蒙恬,蒙犽,梦奇,米莱狄,芈月,明世隐,墨子,哪吒,娜可露露,牛魔,女娲,盘古,裴擒虎,皮皮,桑启,上官婉儿,少司缘,沈梦溪,司空震,司马懿,苏烈,孙膑,孙策,孙权,孙尚香,孙悟空,索文,太乙真人,王维,王昭君,武则天,西施,夏侯惇,夏洛特,项羽,小乔,心魔六耳,星葵,雅典娜,亚连,亚瑟,杨戬,杨玉环,瑶,曜,弈星,嬴政,影,虞姬,元歌,元流之子(刺客),元流之子(法师),元流之子(辅助),元流之子(射手),元流之子(坦克),云缨,云中君,张飞,张良,赵怀真,赵云,甄姬,钟馗,钟无艳,周瑜,诸葛亮,猪八戒,庄周`.split(",");
+const experienceHeroes = ["伏鹤","卢雅那","星葵","索文","皮皮"];
+const heroes = [...new Set([...officialHeroes,...experienceHeroes])].sort((a,b)=>a.localeCompare(b,"zh-CN"));
+const datalist=document.getElementById("heroList");
+heroes.forEach(n=>{const o=document.createElement("option");o.value=n;datalist.appendChild(o)});
+function mkInputs(id,prefix,count){let el=document.getElementById(id);for(let i=0;i<count;i++){let d=document.createElement("div");d.className="field";d.innerHTML=`<label>${prefix}${i+1}</label><input id="${id}${i}" list="heroList" placeholder="输入名称搜索">`;el.appendChild(d)}}
+mkInputs("allies","队友",4);mkInputs("enemies","敌方",5);
+const profiles={
+ "女娲|中路":{build:["冷静之靴","回响之杖","博学者之怒","虚无法杖","痛苦面具","辉月"],runes:[["梦魇",10],["心眼",10],["狩猎",10]],note:"示例配置；请按当前版本核验。"},
+ "李白|打野":{build:["追击刀锋","抵抗之靴","暗影战斧","泣血之刃","破军","名刀·司命"],runes:[["异变",7],["红月",3],["鹰眼",10],["狩猎",7],["夺萃",3]],note:"示例配置；请按当前版本核验。"},
+ "后羿|发育路":{build:["急速战靴","闪电匕首","无尽战刃","破晓","泣血之刃","逐日之弓"],runes:[["红月",7],["祸源",3],["鹰眼",10],["狩猎",6],["夺萃",4]],note:"示例配置；请按当前版本核验。"},
+ "张飞|游走":{build:["近卫·荣耀","抵抗之靴","不祥征兆","魔女斗篷","霸者重装","救赎之翼"],runes:[["宿命",10],["虚空",10],["调和",10]],note:"示例配置；请按当前版本核验。"},
+ "安琪拉|中路":{build:["秘法之靴","回响之杖","博学者之怒","虚无法杖","辉月","贤者之书"],runes:[["梦魇",10],["心眼",10],["狩猎",10]],note:"示例配置；请按当前版本核验。"},
+ "小乔|中路":{build:["秘法之靴","回响之杖","博学者之怒","虚无法杖","辉月","贤者之书"],runes:[["梦魇",10],["心眼",10],["狩猎",10]],note:"示例配置；请按当前版本核验。"}
+};
+function readProfiles(){try{return JSON.parse(localStorage.getItem("hok5_profiles")||"{}")}catch(e){return {}}}
+function allProfiles(){return {...profiles,...readProfiles()}}
+function saveProfile(){
+ const hero=document.getElementById("editHero").value.trim(),lane=document.getElementById("editLane").value;
+ if(!heroes.includes(hero)){alert("请从英雄列表中选择有效英雄");return}
+ const build=document.getElementById("editBuild").value.split("\n").map(x=>x.trim()).filter(Boolean);
+ const runeLines=document.getElementById("editRunes").value.split("\n").map(x=>x.trim()).filter(Boolean);
+ const runes=[];
+ for(const line of runeLines){const m=line.match(/^(.+?)[×xX*]\s*(\d+)$/);if(!m){alert("铭文格式请使用：梦魇×10");return}runes.push([m[1].trim(),Number(m[2])])}
+ if(build.length!==6){alert("请填写六件装备，每行一件");return}
+ if(runes.reduce((s,x)=>s+x[1],0)!==30){alert("铭文数量合计必须为30");return}
+ const store=readProfiles();store[hero+"|"+lane]={build,runes,note:document.getElementById("editNote").value||"用户自定义方案"};
+ localStorage.setItem("hok5_profiles",JSON.stringify(store));
+ document.getElementById("saveMsg").textContent="已保存在本机浏览器："+hero+"（"+lane+"）";
+}
+function loadProfile(){
+ const key=document.getElementById("editHero").value.trim()+"|"+document.getElementById("editLane").value;
+ const p=allProfiles()[key];if(!p){alert("该英雄分路暂时没有方案，请录入");return}
+ document.getElementById("editBuild").value=p.build.join("\n");
+ document.getElementById("editRunes").value=p.runes.map(x=>x[0]+"×"+x[1]).join("\n");
+ document.getElementById("editNote").value=p.note||"";
+}
+function analyze(){
+ const core=document.getElementById("core").value.trim(),lane=document.getElementById("lane").value;
+ if(!heroes.includes(core)){alert("请输入列表中存在的核心英雄名称");return}
+ const allies=Array.from({length:4},(_,i)=>document.getElementById("allies"+i).value.trim()).filter(Boolean);
+ const enemies=Array.from({length:5},(_,i)=>document.getElementById("enemies"+i).value.trim()).filter(Boolean);
+ if(enemies.length!==5||enemies.some(x=>!heroes.includes(x))){alert("请填写完整且有效的敌方五名英雄");return}
+ const p=allProfiles()[core+"|"+lane],style=document.getElementById("style").value;
+ const exp=experienceHeroes.includes(core);
+ document.getElementById("analysis").textContent=
+ `核心英雄：${core}（${lane}）${exp?" · 体验服测试条目":""}\n我方：${[core,...allies].join("、")}\n敌方：${enemies.join("、")}\n\n敌方阵容提示：请结合敌方控制、爆发、回复、护盾和前排情况手动判断克制装备。\n当前策略：${style}`;
+ const b=document.getElementById("build"),r=document.getElementById("runes"),reason=document.getElementById("reason");
+ if(p){
+  b.innerHTML=p.build.map((x,i)=>`<div class="item">第${i+1}件：${x}</div>`).join("");
+  r.innerHTML=p.runes.map(x=>`<span class="tag">${x[0]} × ${x[1]}</span>`).join("")+`<p class="ok">共 ${p.runes.reduce((s,x)=>s+x[1],0)} 枚</p>`;
+  reason.textContent=`读取到该英雄该分路的独立方案。\n备注：${p.note||"无"}\n当前版本及对局适配仍需人工核验。此版本不会自动把其他英雄的方案套给该英雄。`;
+ }else{
+  b.innerHTML='<p class="warn">该英雄的此分路尚未录入经过核验的专属出装。请在下方“英雄专属方案管理”中添加，系统不会用其他英雄或职业模板冒充专属推荐。</p>';
+  r.innerHTML='<p class="warn">该英雄的此分路尚未录入专属30枚铭文。</p>';
+  reason.textContent="数据库已收录该英雄，可搜索和加入阵容；但当前没有经过核验的专属出装/铭文记录。录入方案后会保存在本机浏览器，下次打开仍可使用。";
+ }
+ document.getElementById("resultCard").classList.remove("hidden");
+ document.getElementById("resultCard").scrollIntoView({behavior:"smooth"});
+}
+function copyResult(){
+ const t=document.getElementById("analysis").textContent+"\n\n出装：\n"+document.getElementById("build").innerText+"\n铭文：\n"+document.getElementById("runes").innerText+"\n说明：\n"+document.getElementById("reason").textContent;
+ if(navigator.clipboard)navigator.clipboard.writeText(t).then(()=>alert("已复制")).catch(()=>fallback(t));else fallback(t);
+}
+function fallback(t){const x=document.createElement("textarea");x.value=t;document.body.appendChild(x);x.select();document.execCommand("copy");x.remove();alert("已复制")}
+document.getElementById("core").addEventListener("input",e=>{
+ const n=e.target.value;
+ document.getElementById("heroStatus").textContent=experienceHeroes.includes(n)?"该英雄标记为体验服测试条目。":"已收录英雄可搜索；专属方案是否存在以数据库记录为准。";
+});
+</script></body></html>
